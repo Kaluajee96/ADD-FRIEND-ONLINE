@@ -124,6 +124,7 @@ public final class FriendMod implements ClientModInitializer {
         statuses.clear();
         searchResults.clear();
         if (hostRelay != null) { hostRelay.close(); hostRelay = null; }
+        if (guestRelay != null) { guestRelay.close(); guestRelay = null; }
     }
 
     private static void receive(JsonObject m) {
