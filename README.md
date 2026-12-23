@@ -1,41 +1,63 @@
-# FRIEND online
+# ADD FRIEND — Minecraft Mod
 
-Fabric client mod (Minecraft 1.21.1 and 1.21.11) plus its backend and relay.
+A Fabric client mod for Minecraft Java that helps registered players discover each other by username, preview their real Minecraft skin, send friend requests and invite accepted friends to play.
 
-## Status
-- Tested: backend accounts, friend request, blocking, invite, and relay (5 MiB both ways) with the real client networking code.
-- Compiled by GitHub Actions for Minecraft 1.21.1 and 1.21.11. The mod has not yet been verified in a live two-player Minecraft session.
-- Not included: profile icons, per-type notification settings, versions other than the two above.
+## Current compatibility
+- Minecraft Java 1.21.1 (Fabric)
+- Minecraft Java 1.21.11 (Fabric)
+- Java 21
+- Fabric API is required.
 
-## Build the JARs
-Push this folder to `Kaluajee96/ADD-FRIEND-ONLINE`. Actions > build > download the artifacts.
-Local: Gradle 9.2.1 and JDK 21, `gradle build -Pmc=1.21.11`.
+## Player directory and privacy
+- The Players tab lists accounts that have registered with and connected to the same FRIEND online backend.
+- The directory shows Minecraft username, online/in-game/offline status and the player's current Java skin head.
+- Enter at least two username characters to search registered accounts.
+- The mod does **not** track downloads or identify people who only downloaded the JAR. A player appears after they register and connect to the same backend.
+- Only the public Minecraft username and presence are shown in the directory. Account passwords remain private and are never sent through the player directory.
+- Minecraft skin lookup uses Mojang's username-to-UUID profile service and Minecraft's skin provider.
+
+## Build
+GitHub Actions builds the mod for both supported versions:
+1. Open **Actions → build**.
+2. Open the latest successful run.
+3. Download `friend-online-fabric-1.21.1` or `friend-online-fabric-1.21.11`.
+4. Extract the ZIP and put the JAR in the matching Fabric instance's `mods` folder.
+
+Local build (JDK 21 and Gradle 9.2.1):
+
+```bash
+gradle build -Pmc=1.21.1
+gradle build -Pmc=1.21.11
+```
 
 ## Install
-Install Fabric Loader (0.18.4+) and Fabric API, put the matching JAR in `.minecraft/mods`.
-Open FRIEND online (main menu or pause menu), enter your backend URL, register.
+1. Install Fabric Loader and Fabric API for the exact Minecraft version.
+2. Put the matching FRIEND online JAR in the same instance's `mods` folder.
+3. Launch Minecraft and open **ADD FRIEND** from the title or pause screen.
+4. Enter the address of a compatible FRIEND online backend, choose a username and password, then register.
+5. Search for a player's username in **Players** and select **Add**.
 
-## Deploy the backend
-Needs a host with a domain and HTTPS (a VPS with Caddy, or a host that supports WebSockets).
+The password protects account ownership. It is not the player's Microsoft/Minecraft password.
 
-    cd backend
-    docker build -t friend-online .
-    docker run -d --restart=always -p 127.0.0.1:8080:8080 -v friend-data:/data -e TRUST_PROXY=1 friend-online
-    caddy reverse-proxy --from friends.example.com --to 127.0.0.1:8080
+## Backend
+The WebSocket backend lives in `backend/` and includes the control socket and world relay. It must be hosted on a public HTTPS/WSS endpoint for players on different networks.
 
-Set TRUST_PROXY=1 only behind your own proxy. All world traffic passes through this server, so watch bandwidth.
+```bash
+cd backend
+npm install
+npm start
+```
+
+Set `PORT`, `DB_PATH` and `TRUST_PROXY=1` as appropriate for your hosting platform. Keep the database persistent and protect the backend URL and server logs. Do not expose credentials.
 
 ## Playing together
-Host: enter a world > pause > FRIEND online > World. Guest: from the title screen, Invites > Accept.
-The world stays in online mode, so guests need a Minecraft account that passes Mojang's check.
-Offline-mode accounts can use the friend list but cannot join a hosted world.
-While open, the world is also visible on the host's local network (standard Open to LAN).
+- Host: open a singleplayer world, pause, open **ADD FRIEND**, then send a World invite to an accepted friend.
+- Guest: open **ADD FRIEND** from the title screen, go to Invites and accept the pending invite.
+- Both players need the same mod version, Fabric API and access to the same compatible backend.
 
-## Publish on Modrinth
-Only after both JARs load and a real two-player join works. Create a project (Mod, Fabric, client-side),
-upload one version per JAR with its matching game version, mark Fabric API as required,
-and state in the description which backend the mod connects to and what data it stores.
+## Project links
+- Website: https://kaluajee96.github.io/FRIEND-online-website/
+- Source: https://github.com/Kaluajee96/ADD-FRIEND-ONLINE
+- Website repository: https://github.com/Kaluajee96/FRIEND-online-website
 
-## Adding a version
-Add `versions/<mc>.properties`, a `mod/compat/<mc>/.../Mask.java`, and the version to the workflow matrix.
-Minecraft 26.x is unobfuscated (no Yarn) and needs a separate port.
+A live two-player Minecraft join still needs final in-game verification before a public Modrinth release.
