@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "friend-online",
+  "version": "${version}",
+  "name": "FRIEND online",
+  "description": "Friends, invites and relayed world joining.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["online.friend.mod.FriendMod"] },
+  "depends": { "fabricloader": ">=0.18.4", "minecraft": "${mc}", "java": ">=21", "fabric-api": "*" }
+}

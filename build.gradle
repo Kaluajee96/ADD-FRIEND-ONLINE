@@ -1,0 +1,30 @@
+plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
+
+def mc = findProperty('mc') ?: '1.21.1'
+def target = new Properties()
+file("versions/${mc}.properties").withInputStream { target.load(it) }
+
+version = "0.1.0+mc${mc}"
+group = 'online.friend'
+base { archivesName = 'friend-online-fabric' }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    mappings "net.fabricmc:yarn:${target.yarn}:v2"
+    modImplementation 'net.fabricmc:fabric-loader:0.18.4'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api}"
+}
+
+sourceSets.main {
+    java.srcDirs = ['mod/src/main/java', 'common/src/main/java', "mod/compat/${mc}"]
+    resources.srcDirs = ['mod/src/main/resources']
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'mc', mc
+    filesMatching('fabric.mod.json') { expand version: project.version, mc: mc }
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+java { sourceCompatibility = JavaVersion.VERSION_21 }
