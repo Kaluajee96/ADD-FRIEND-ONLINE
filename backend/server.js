@@ -72,8 +72,16 @@ export function createServer({ dbPath = 'friend.db', inviteTtlMs = 120_000, maxS
   const broadcastPlayerStatus = (uid, status) => {
     const name = nameOf(uid);
     for (const viewerId of online.keys()) {
-      if (viewerId !== uid && !blocked(viewerId, uid))
-        send(viewerId, { type: 'player.status', name, status, friend: areFriends(viewerId, uid) });
+      if (viewerId !== uid && !blocked(viewerId, uid)) {
+        send(viewerId, {
+          type: 'player.status',
+          name,
+          status,
+          friend: areFriends(viewerId, uid),
+          incomingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', uid, viewerId),
+          outgoingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', viewerId, uid)
+        });
+      }
     }
   };
   const closeStream = sid => {
