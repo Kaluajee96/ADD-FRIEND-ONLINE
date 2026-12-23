@@ -58,16 +58,16 @@ export function createServer({ dbPath = 'friend.db', inviteTtlMs = 120_000, maxS
     }
   };
   const playerRows = (viewerId, query = '') => {
-    const pattern = query ? query.replaceAll('%', '\\%').replaceAll('_', '\\_') + '%' : '%';
-    return q("SELECT id, name FROM users WHERE id<>? AND name LIKE ? ESCAPE '\\\\' ORDER BY name LIMIT 300", viewerId, pattern)
-      .filter(u => !blocked(viewerId, u.id))
-      .map(u => ({
-        name: u.name,
-        status: online.get(u.id)?.status ?? 'offline',
-        friend: areFriends(viewerId, u.id),
-        incomingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', u.id, viewerId),
-        outgoingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', viewerId, u.id)
-      }));
+    const users = query
+      ? q('SELECT id, name FROM users WHERE id<>? AND substr(LOWER(name),1,length(?))=LOWER(?) ORDER BY name LIMIT 100', viewerId, query, query)
+      : q('SELECT id, name FROM users WHERE id<>? ORDER BY name LIMIT 300', viewerId);
+    return users.filter(u => !blocked(viewerId, u.id)).map(u => ({
+      name: u.name,
+      status: online.get(u.id)?.status ?? 'offline',
+      friend: areFriends(viewerId, u.id),
+      incomingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', u.id, viewerId),
+      outgoingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', viewerId, u.id)
+    }));
   };
   const broadcastPlayerStatus = (uid, status) => {
     const name = nameOf(uid);
