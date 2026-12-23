@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: friend-online-ws
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    disk:
+      name: friend-online-data
+      mountPath: /data
+      sizeGB: 1
