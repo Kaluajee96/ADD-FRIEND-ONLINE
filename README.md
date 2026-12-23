@@ -16,12 +16,15 @@ A Fabric client mod for Minecraft Java that helps registered players discover ea
 - Only the public Minecraft username and presence are shown in the directory. Account passwords remain private and are never sent through the player directory.
 - Minecraft skin lookup uses Mojang's username-to-UUID profile service and Minecraft's skin provider.
 
+## Download
+The successful main-branch build publishes direct JAR files to the `latest` prerelease:
+- [Minecraft 1.21.1 JAR](https://github.com/Kaluajee96/ADD-FRIEND-ONLINE/releases/download/latest/friend-online-fabric-0.1.0+mc1.21.1.jar)
+- [Minecraft 1.21.11 JAR](https://github.com/Kaluajee96/ADD-FRIEND-ONLINE/releases/download/latest/friend-online-fabric-0.1.0+mc1.21.11.jar)
+
+These are direct file URLs. The website's Download buttons use the same URLs so players do not have to open the repository or Actions page.
+
 ## Build
-GitHub Actions builds the mod for both supported versions:
-1. Open **Actions → build**.
-2. Open the latest successful run.
-3. Download `friend-online-fabric-1.21.1` or `friend-online-fabric-1.21.11`.
-4. Extract the ZIP and put the JAR in the matching Fabric instance's `mods` folder.
+GitHub Actions builds the mod for both supported versions and uploads the JAR artifacts. After both matrix builds pass, the `release` job refreshes the direct downloadable JAR assets in the `latest` prerelease.
 
 Local build (JDK 21 and Gradle 9.2.1):
 
