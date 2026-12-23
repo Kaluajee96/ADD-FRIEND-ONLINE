@@ -82,6 +82,9 @@ final class FriendsScreen extends Screen {
                     FriendMod.client.send("players.list");
                     clearAndInit();
                 } else {
+                    FriendMod.searchResults.clear();
+                    page = 0;
+                    clearAndInit();
                     FriendMod.toast("Player search", "Enter at least 2 characters");
                 }
             });
