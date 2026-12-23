@@ -37,7 +37,9 @@ import java.util.Properties;
 public final class FriendMod implements ClientModInitializer {
     static final Properties config = new Properties();
     static JsonObject state = new JsonObject();
-    static List<String> searchResults = new ArrayList<>();
+    static JsonArray players = new JsonArray();
+    static List<JsonObject> searchResults = new ArrayList<>();
+    static String searchQuery = "";
     static FriendClient client;
     private static final Map<String, String> statuses = new HashMap<>();
     private static Relay hostRelay, guestRelay;
@@ -121,8 +123,10 @@ public final class FriendMod implements ClientModInitializer {
 
     private static void reset() {
         state = new JsonObject();
+        players = new JsonArray();
         statuses.clear();
         searchResults.clear();
+        searchQuery = "";
         if (hostRelay != null) { hostRelay.close(); hostRelay = null; }
         if (guestRelay != null) { guestRelay.close(); guestRelay = null; }
     }
@@ -146,9 +150,22 @@ public final class FriendMod implements ClientModInitializer {
                     toast(name, now.equals("offline") ? "went offline" : "is online");
             }
             case "info", "error" -> toast("FRIEND online", m.get("message").getAsString());
+            case "players" -> {
+                players = m.has("players") ? m.getAsJsonArray("players") : new JsonArray();
+                refresh();
+            }
             case "search" -> {
                 searchResults = new ArrayList<>();
-                m.getAsJsonArray("names").forEach(n -> searchResults.add(n.getAsString()));
+                if (m.has("players")) m.getAsJsonArray("players").forEach(e -> searchResults.add(e.getAsJsonObject()));
+                refresh();
+            }
+            case "player.status" -> {
+                String name = m.get("name").getAsString();
+                String status = m.get("status").getAsString();
+                updatePlayerStatus(players, name, status);
+                searchResults.forEach(p -> {
+                    if (p.get("name").getAsString().equalsIgnoreCase(name)) p.addProperty("status", status);
+                });
                 refresh();
             }
             case "join" -> join(m);
@@ -161,6 +178,16 @@ public final class FriendMod implements ClientModInitializer {
     }
 
     static JsonArray array(String key) { return state.has(key) ? state.getAsJsonArray(key) : new JsonArray(); }
+
+    private static void updatePlayerStatus(JsonArray list, String name, String status) {
+        for (JsonElement element : list) {
+            JsonObject player = element.getAsJsonObject();
+            if (player.get("name").getAsString().equalsIgnoreCase(name)) {
+                player.addProperty("status", status);
+                return;
+            }
+        }
+    }
 
     private static void refresh() {
         if (MinecraftClient.getInstance().currentScreen instanceof FriendsScreen s) s.rebuild();
