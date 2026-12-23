@@ -40,7 +40,19 @@ gradle build -Pmc=1.21.11
 The password protects account ownership. It is not the player's Microsoft/Minecraft password.
 
 ## Backend
-The WebSocket backend lives in `backend/` and includes the control socket and world relay. It must be hosted on a public HTTPS/WSS endpoint for players on different networks.
+The WebSocket backend lives in `backend/` and includes the control socket, registered-player directory and world relay. It must be hosted on a public HTTPS/WSS endpoint for players on different networks.
+
+### Deploy on Render
+A Render Blueprint is included at the repository root as `render.yaml`. In Render, create a **Blueprint** from this repository and review the proposed `friend-online-ws` Docker web service before deploying.
+
+- The Blueprint uses `backend/Dockerfile` and mounts a persistent disk at `/data` for the SQLite account database.
+- The configured Starter web-service plan and persistent disk are paid Render resources. Review current pricing and billing in Render before accepting the Blueprint.
+- After deployment, copy the service's `https://...onrender.com` URL into the mod's Backend URL field. The client uses HTTPS for account requests and WSS for `/ws` and `/relay`.
+- Keep the disk attached. Without persistent storage, the SQLite account database can be lost when the service restarts or redeploys.
+
+The existing REST-only service in `server/src/index.js` exposes `/v1/*` routes but does not implement the WebSocket `/ws` and `/relay` protocol required by this Fabric mod. Use the new `backend/` service for this mod.
+
+Local development:
 
 ```bash
 cd backend
@@ -48,7 +60,7 @@ npm install
 npm start
 ```
 
-Set `PORT`, `DB_PATH` and `TRUST_PROXY=1` as appropriate for your hosting platform. Keep the database persistent and protect the backend URL and server logs. Do not expose credentials.
+Set `PORT`, `DB_PATH` and `TRUST_PROXY=1` as appropriate for your hosting platform. Keep the database persistent and protect credentials and server logs.
 
 ## Playing together
 - Host: open a singleplayer world, pause, open **ADD FRIEND**, then send a World invite to an accepted friend.
