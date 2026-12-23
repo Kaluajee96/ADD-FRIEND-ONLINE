@@ -3,12 +3,12 @@
 Fabric client mod (Minecraft 1.21.1 and 1.21.11) plus its backend and relay.
 
 ## Status
-- Tested: backend accounts, friend request, blocking, invite, relay (5 MiB both ways) with the real client networking code.
-- NOT yet compiled or run in Minecraft: everything under `mod/`. The first GitHub Actions run is its first compile.
+- Tested: backend accounts, friend request, blocking, invite, and relay (5 MiB both ways) with the real client networking code.
+- Compiled by GitHub Actions for Minecraft 1.21.1 and 1.21.11. The mod has not yet been verified in a live two-player Minecraft session.
 - Not included: profile icons, per-type notification settings, versions other than the two above.
 
 ## Build the JARs
-Push this folder to `Kaluajee96/FRIEND-online`. Actions > build > download the artifacts.
+Push this folder to `Kaluajee96/ADD-FRIEND-ONLINE`. Actions > build > download the artifacts.
 Local: Gradle 9.2.1 and JDK 21, `gradle build -Pmc=1.21.11`.
 
 ## Install
