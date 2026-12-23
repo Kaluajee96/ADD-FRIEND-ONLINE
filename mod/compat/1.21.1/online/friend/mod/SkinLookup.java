@@ -25,13 +25,14 @@ final class SkinLookup {
             .connectTimeout(Duration.ofSeconds(6)).build();
     private static final Map<String, SkinTextures> CACHE = new ConcurrentHashMap<>();
     private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();
+    private static final Set<String> MISSING = ConcurrentHashMap.newKeySet();
 
     private SkinLookup() { }
 
     static void request(String username) {
         if (username == null || !username.matches("[A-Za-z0-9_]{3,16}")) return;
         String key = username.toLowerCase(java.util.Locale.ROOT);
-        if (CACHE.containsKey(key) || !PENDING.add(key)) return;
+        if (CACHE.containsKey(key) || MISSING.contains(key) || !PENDING.add(key)) return;
 
         CompletableFuture.runAsync(() -> {
             try {
@@ -40,6 +41,7 @@ final class SkinLookup {
                         .timeout(Duration.ofSeconds(8)).GET().build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200) {
+                    MISSING.add(key);
                     PENDING.remove(key);
                     return;
                 }
@@ -57,9 +59,11 @@ final class SkinLookup {
                         .whenComplete((skin, error) -> client.execute(() -> {
                             PENDING.remove(key);
                             if (error == null && skin != null) CACHE.put(key, skin);
+                            else MISSING.add(key);
                         })));
             } catch (Exception error) {
                 PENDING.remove(key);
+                MISSING.add(key);
                 System.err.println("[FRIEND online] Could not load skin for " + username + ": " + error.getMessage());
             }
         });
