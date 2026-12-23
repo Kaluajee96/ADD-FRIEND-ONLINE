@@ -57,6 +57,25 @@ export function createServer({ dbPath = 'friend.db', inviteTtlMs = 120_000, maxS
       send(a, { type: 'presence', name: nameOf(uid), status }); state(a);
     }
   };
+  const playerRows = (viewerId, query = '') => {
+    const pattern = query ? query.replaceAll('%', '\\%').replaceAll('_', '\\_') + '%' : '%';
+    return q("SELECT id, name FROM users WHERE id<>? AND name LIKE ? ESCAPE '\\\\' ORDER BY name LIMIT 300", viewerId, pattern)
+      .filter(u => !blocked(viewerId, u.id))
+      .map(u => ({
+        name: u.name,
+        status: online.get(u.id)?.status ?? 'offline',
+        friend: areFriends(viewerId, u.id),
+        incomingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', u.id, viewerId),
+        outgoingRequest: !!one('SELECT 1 FROM requests WHERE src=? AND dst=?', viewerId, u.id)
+      }));
+  };
+  const broadcastPlayerStatus = (uid, status) => {
+    const name = nameOf(uid);
+    for (const viewerId of online.keys()) {
+      if (viewerId !== uid && !blocked(viewerId, uid))
+        send(viewerId, { type: 'player.status', name, status, friend: areFriends(viewerId, uid) });
+    }
+  };
   const closeStream = sid => {
     const s = streams.get(sid); if (!s) return;
     streams.delete(sid); clearTimeout(s.timer);
@@ -86,14 +105,15 @@ export function createServer({ dbPath = 'friend.db', inviteTtlMs = 120_000, maxS
   const handlers = {
     status(me, m) {
       const c = online.get(me.id), s = m.status === 'in-game' ? 'in-game' : 'online';
-      if (c.status !== s) { c.status = s; presence(me.id, s); }
+      if (c.status !== s) { c.status = s; presence(me.id, s); broadcastPlayerStatus(me.id, s); }
+    },
+    'players.list'(me) {
+      send(me.id, { type: 'players', players: playerRows(me.id) });
     },
     search(me, m) {
-      const p = String(m.query ?? '').replace(/[^A-Za-z0-9_]/g, '');
-      if (p.length < 3) fail('Type at least 3 characters');
-      const names = q("SELECT id, name FROM users WHERE name LIKE ? ESCAPE '\\' AND id<>? LIMIT 8", p.replaceAll('_', '\\_') + '%', me.id)
-        .filter(u => !blocked(me.id, u.id)).map(u => u.name);
-      send(me.id, { type: 'search', names });
+      const p = String(m.query ?? '').replace(/[^A-Za-z0-9_]/g, '').trim();
+      if (p.length < 2) fail('Enter at least 2 username characters');
+      send(me.id, { type: 'search', players: playerRows(me.id, p) });
     },
     'friend.request'(me, m, t) {
       if (areFriends(me.id, t.id)) fail('Already friends');
@@ -147,6 +167,8 @@ export function createServer({ dbPath = 'friend.db', inviteTtlMs = 120_000, maxS
     endSession(me.id);
     online.set(me.id, { ws, status: 'online' });
     presence(me.id, 'online'); state(me.id);
+    send(me.id, { type: 'players', players: playerRows(me.id) });
+    broadcastPlayerStatus(me.id, 'online');
     ws.on('message', data => {
       try {
         if (limited('ws' + me.id, 40, 10_000)) fail('Slow down');
@@ -163,7 +185,7 @@ export function createServer({ dbPath = 'friend.db', inviteTtlMs = 120_000, maxS
     });
     ws.on('close', () => {
       if (online.get(me.id)?.ws !== ws) return;
-      online.delete(me.id); endSession(me.id); presence(me.id, 'offline');
+      online.delete(me.id); endSession(me.id); presence(me.id, 'offline'); broadcastPlayerStatus(me.id, 'offline');
     });
   }
 
