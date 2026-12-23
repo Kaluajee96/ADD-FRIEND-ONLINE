@@ -11,7 +11,7 @@ final class LoginScreen extends Screen {
     private TextFieldWidget url, user, password;
 
     LoginScreen(Screen parent) {
-        super(Text.literal("FRIEND online"));
+        super(Text.literal("ADD FRIEND - Minecraft Mod"));
         this.parent = parent;
     }
 
@@ -27,9 +27,9 @@ final class LoginScreen extends Screen {
         String oldUrl = url != null ? url.getText() : FriendMod.config.getProperty("backendUrl", "https://");
         String oldUser = user != null ? user.getText() : "";
         String oldPass = password != null ? password.getText() : "";
-        url = field(50, "Backend URL", oldUrl, 200);
-        user = field(76, "FRIEND online username", oldUser, 16);
-        password = field(102, "Password (not your Microsoft one)", oldPass, 128);
+        url = field(50, "WebSocket Backend URL", oldUrl, 200);
+        user = field(76, "Minecraft Username", oldUser, 16);
+        password = field(102, "FRIEND online Account Password", oldPass, 128);
         Mask.apply(password);
         button("Log in", width / 2 - 100, false);
         button("Register", width / 2 + 2, true);
