@@ -161,11 +161,19 @@ public final class FriendMod implements ClientModInitializer {
             }
             case "player.status" -> {
                 String name = m.get("name").getAsString();
-                String status = m.get("status").getAsString();
-                updatePlayerStatus(players, name, status);
-                searchResults.forEach(p -> {
-                    if (p.get("name").getAsString().equalsIgnoreCase(name)) p.addProperty("status", status);
-                });
+                updatePlayerStatus(players, m);
+                boolean foundInSearch = false;
+                for (JsonObject player : searchResults) {
+                    if (player.get("name").getAsString().equalsIgnoreCase(name)) {
+                        copyPlayerUpdate(player, m);
+                        foundInSearch = true;
+                        break;
+                    }
+                }
+                if (!foundInSearch && !searchQuery.isEmpty()
+                        && name.toLowerCase(java.util.Locale.ROOT).startsWith(searchQuery.toLowerCase(java.util.Locale.ROOT))) {
+                    searchResults.add(m.deepCopy());
+                }
                 refresh();
             }
             case "join" -> join(m);
@@ -179,13 +187,21 @@ public final class FriendMod implements ClientModInitializer {
 
     static JsonArray array(String key) { return state.has(key) ? state.getAsJsonArray(key) : new JsonArray(); }
 
-    private static void updatePlayerStatus(JsonArray list, String name, String status) {
+    private static void updatePlayerStatus(JsonArray list, JsonObject update) {
+        String name = update.get("name").getAsString();
         for (JsonElement element : list) {
             JsonObject player = element.getAsJsonObject();
             if (player.get("name").getAsString().equalsIgnoreCase(name)) {
-                player.addProperty("status", status);
+                copyPlayerUpdate(player, update);
                 return;
             }
+        }
+        list.add(update.deepCopy());
+    }
+
+    private static void copyPlayerUpdate(JsonObject target, JsonObject update) {
+        for (String key : new String[]{"status", "friend", "incomingRequest", "outgoingRequest"}) {
+            if (update.has(key)) target.add(key, update.get(key).deepCopy());
         }
     }
 
