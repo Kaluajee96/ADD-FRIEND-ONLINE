@@ -28,11 +28,11 @@ function client(base, token) {
       ws.once('open', resolve);
       ws.once('error', reject);
     }),
-    waitFor(type) {
-      const index = queue.findIndex(message => message.type === type);
+    waitFor(type, predicate = () => true) {
+      const index = queue.findIndex(message => message.type === type && predicate(message));
       if (index >= 0) return Promise.resolve(queue.splice(index, 1)[0]);
       return new Promise((resolve, reject) => {
-        const waiter = { predicate: message => message.type === type, resolve, reject };
+        const waiter = { predicate: message => message.type === type && predicate(message), resolve, reject };
         waiter.timer = setTimeout(() => {
           const i = waiters.indexOf(waiter);
           if (i >= 0) waiters.splice(i, 1);
@@ -78,6 +78,17 @@ test('registered players appear in the directory and username search', async t =
   assert.equal(search.players[0].name, 'AlphaUser');
   assert.equal(search.players[0].status, 'online');
 
+  await alpha.waitFor('player.status', message => message.name === 'BetaUser');
+
+  const gamma = client(base, await register('GammaUser'));
+  await gamma.ready;
+  const gammaDirectory = await gamma.waitFor('players');
+  assert.ok(gammaDirectory.players.some(player => player.name === 'AlphaUser'));
+  const liveUpdate = await alpha.waitFor('player.status', message => message.name === 'GammaUser');
+  assert.equal(liveUpdate.status, 'online');
+  assert.equal(liveUpdate.friend, false);
+
   alpha.ws.close();
   beta.ws.close();
+  gamma.ws.close();
 });
