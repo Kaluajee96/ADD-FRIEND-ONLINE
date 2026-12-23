@@ -55,7 +55,7 @@ public final class FriendMod implements ClientModInitializer {
         }
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
             if (screen instanceof TitleScreen || screen instanceof GameMenuScreen) {
-                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("FRIEND online"),
+                Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("ADD FRIEND"),
                         b -> mc.setScreen(connected() ? new FriendsScreen(screen) : new LoginScreen(screen)))
                         .dimensions(width - 106, 6, 100, 20).build());
             }
